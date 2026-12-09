@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Digital Udhar Ledger & Reminders</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f3f4f6;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="text-slate-800 pb-24">
+
+  <!-- Top Header -->
+  <header class="bg-emerald-700 text-white sticky top-0 z-30 shadow-md">
+    <div class="max-w-4xl mx-auto px-4 py-3.5 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center text-xl">
+          <i class="fa-solid fa-book-open"></i>
+        </div>
+        <div>
+          <h1 id="headerShopName" class="font-bold text-lg leading-tight">My Digital Khata</h1>
+          <p class="text-xs text-emerald-100 flex items-center gap-1">
+            <span class="w-2 h-2 rounded-full bg-emerald-300 inline-block"></span>
+            Offline Safe • Saved on Phone
+          </p>
+        </div>
+      </div>
+      <button onclick="openSettingsModal()" class="p-2.5 rounded-xl bg-white/10 hover:bg-white/20 transition text-sm font-medium flex items-center gap-1.5" title="Shop Settings & Backup">
+        <i class="fa-solid fa-gear"></i>
+        <span class="hidden sm:inline">Settings</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="max-w-4xl mx-auto px-4 pt-5 space-y-5">
+
+    <!-- Summary Dashboard Cards -->
+    <section class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+      <!-- Total Pending Udhar -->
+      <div class="col-span-2 sm:col-span-1 bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
+        <div class="flex items-center justify-between mb-1">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Udhar Lena Hai</span>
+          <span class="w-7 h-7 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center text-xs">
+            <i class="fa-solid fa-arrow-trend-up"></i>
+          </span>
+        </div>
+        <div id="statTotalPending" class="text-2xl font-extrabold text-rose-600">₹0</div>
+        <p class="text-[11px] text-slate-400 mt-0.5">Total pending market credit</p>
+      </div>
+
+      <!-- Active Udhar Customers -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
+        <div class="flex items-center justify-between mb-1">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Pending Customers</span>
+          <span class="w-7 h-7 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center text-xs">
+            <i class="fa-solid fa-users"></i>
+          </span>
+        </div>
+        <div id="statPendingCount" class="text-2xl font-extrabold text-slate-800">0</div>
+        <p class="text-[11px] text-slate-400 mt-0.5">Accounts with balance</p>
+      </div>
+
+      <!-- Shop UPI Info -->
+      <div onclick="openSettingsModal()" class="cursor-pointer bg-white rounded-2xl p-4 shadow-sm border border-slate-100 hover:border-emerald-300 transition">
+        <div class="flex items-center justify-between mb-1">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Shop UPI ID</span>
+          <span class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center text-xs">
+            <i class="fa-solid fa-qrcode"></i>
+          </span>
+        </div>
+        <div id="statShopUpi" class="text-sm font-bold text-emerald-700 truncate mt-1.5">Not Set (Tap to Add)</div>
+        <p class="text-[11px] text-slate-400 mt-1">Included in WhatsApp bills</p>
+      </div>
+    </section>
+
+    <!-- Search, Filter & Add Customer Bar -->
+    <section class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-100 space-y-3">
+      <div class="flex flex-col sm:flex-row gap-2.5">
+        <div class="relative flex-1">
+          <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+          <input
+            type="text"
+            id="searchInput"
+            oninput="renderCustomers()"
+            placeholder="Search customer by name or phone..."
+            class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition"
+          />
+        </div>
+        <button
+          onclick="openAddCustomerModal()"
+          class="bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-semibold px-5 py-2.5 rounded-xl text-sm shadow-sm flex items-center justify-center gap-2 transition"
+        >
+          <i class="fa-solid fa-user-plus"></i>
+          <span>Add Customer</span>
+        </button>
+      </div>
+
+      <!-- Filter Tabs -->
+      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pt-0.5">
+        <button onclick="setFilter('ALL')" id="filter-ALL" class="filter-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white transition">
+          All Customers (<span id="count-ALL">0</span>)
+        </button>
+        <button onclick="setFilter('PENDING')" id="filter-PENDING" class="filter-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">
+          Has Udhar (<span id="count-PENDING">0</span>)
+        </button>
+        <button onclick="setFilter('SETTLED')" id="filter-SETTLED" class="filter-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">
+          Settled / ₹0 (<span id="count-SETTLED">0</span>)
+        </button>
+      </div>
+    </section>
+
+    <!-- Customer Ledger List -->
+    <section id="customerListContainer" class="space-y-2.5">
+      <!-- Rendered dynamically by JS -->
+    </section>
+
+  </main>
+
+  <!-- Floating Add Button on Mobile -->
+  <button
+    onclick="openAddCustomerModal()"
+    class="sm:hidden fixed bottom-5 right-5 z-20 bg-emerald-600 hover:bg-emerald-700 text-white w-14 h-14 rounded-full shadow-lg flex items-center justify-center text-xl active:scale-95 transition"
+    aria-label="Add Customer"
+  >
+    <i class="fa-solid fa-plus"></i>
+  </button>
+
+  <!-- ==================== MODAL: ADD CUSTOMER ==================== -->
+  <div id="addCustomerModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl p-6 shadow-2xl animate-fade-in">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-lg font-bold text-slate-800">Add New Customer</h2>
+        <button onclick="closeModal('addCustomerModal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200 flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <form onsubmit="handleAddCustomer(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Customer Name *</label>
+          <input type="text" id="custName" required placeholder="e.g., Ramesh Sharma" class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Mobile Number (10 Digits) *</label>
+          <div class="flex">
+            <span class="inline-flex items-center px-3 rounded-l-xl border border-r-0 border-slate-200 bg-slate-50 text-slate-500 text-sm font-medium">+91</span>
+            <input type="tel" id="custPhone" required maxlength="10" pattern="[0-9]{10}" placeholder="9876543210" class="w-full px-3.5 py-2.5 border border-slate-200 rounded-r-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Opening Udhar (₹)</label>
+            <input type="number" id="custInitialAmount" min="0" step="any" placeholder="0" class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Item / Note</label>
+            <input type="text" id="custInitialNote" placeholder="e.g., Ration / Milk" class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+        </div>
+        <div class="pt-2 flex gap-2.5">
+          <button type="button" onclick="closeModal('addCustomerModal')" class="flex-1 py-2.5 rounded-xl border border-slate-200 text-slate-600 font-semibold text-sm hover:bg-slate-50">Cancel</button>
+          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-emerald-600 text-white font-semibold text-sm hover:bg-emerald-700 shadow-sm">Save Customer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: CUSTOMER PASSBOOK & TRANSACTIONS ==================== -->
+  <div id="passbookModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl shadow-2xl max-h-[92vh] flex flex-col overflow-hidden">
+      
+      <!-- Passbook Header -->
+      <div class="p-5 bg-slate-900 text-white flex items-start justify-between">
+        <div>
+          <div class="flex items-center gap-2">
+            <h2 id="pbCustomerName" class="text-lg font-bold">Customer Name</h2>
+            <span id="pbStatusBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300">UDHAR</span>
+          </div>
+          <p id="pbCustomerPhone" class="text-xs text-slate-300 mt-0.5">+91 9876543210</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="deleteCurrentCustomer()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-rose-600 text-slate-300 hover:text-white flex items-center justify-center transition" title="Delete Customer">
+            <i class="fa-solid fa-trash-can text-xs"></i>
+          </button>
+          <button onclick="closeModal('passbookModal')" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Balance Banner + WhatsApp Action -->
+      <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-3">
+        <div>
+          <span class="text-[11px] font-semibold uppercase text-slate-500 block">Net Balance Due</span>
+          <span id="pbBalance" class="text-2xl font-extrabold text-rose-600">₹0</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="pbCopyBtn" onclick="copyCurrentReminder()" class="px-3 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition" title="Copy Reminder Text">
+            <i class="fa-regular fa-copy"></i>
+            <span>Copy</span>
+          </button>
+          <button id="pbWhatsappBtn" onclick="sendCurrentWhatsApp()" class="px-4 py-2 rounded-xl bg-[#25D366] hover:bg-[#1ebe5d] text-white text-xs font-bold shadow-sm flex items-center gap-1.5 transition">
+            <i class="fa-brands fa-whatsapp text-base"></i>
+            <span>Send Reminder</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Add Transaction Form -->
+      <div class="p-4 bg-white border-b border-slate-200">
+        <form onsubmit="handleAddTransaction(event)" class="space-y-3">
+          <div class="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-xl">
+            <button type="button" id="btnTypeGave" onclick="setTxnType('GAVE')" class="py-2 rounded-lg text-xs font-bold bg-rose-600 text-white shadow-xs transition">
+              + Udhar Diya (Credit)
+            </button>
+            <button type="button" id="btnTypeGot" onclick="setTxnType('GOT')" class="py-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-800 transition">
+              - Payment Mila (Paid)
+            </button>
+          </div>
+          <div class="grid grid-cols-5 gap-2">
+            <div class="col-span-2">
+              <input type="number" id="txnAmount" required min="1" step="any" placeholder="Amount (₹)" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+            <div class="col-span-3">
+              <input type="text" id="txnNote" placeholder="Note (e.g. Sugar 2kg, GPay)" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+          </div>
+          <button type="submit" id="txnSubmitBtn" class="w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs uppercase tracking-wider shadow-xs transition">
+            Save Udhar Entry
+          </button>
+        </form>
+      </div>
+
+      <!-- Transaction History List -->
+      <div class="p-4 overflow-y-auto flex-1 space-y-2 bg-slate-50/60" id="pbTransactionList">
+        <!-- Rendered dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: SHOP SETTINGS & BACKUP ==================== -->
+  <div id="settingsModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-lg font-bold text-slate-800">Shop Settings & Backup</h2>
+        <button onclick="closeModal('settingsModal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200 flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <form onsubmit="handleSaveSettings(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Your Shop / Business Name</label>
+          <input type="text" id="settingShopName" required placeholder="e.g., Sharma Kirana Store" class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Your UPI ID (GPay / PhonePe / Paytm)</label>
+          <input type="text" id="settingShopUpi" placeholder="e.g., sharmakirana@okicici" class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          <p class="text-[11px] text-slate-400 mt-1">Automatically added to WhatsApp payment reminders.</p>
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm shadow-sm transition">
+          Save Shop Details
+        </button>
+      </form>
+
+      <hr class="my-5 border-slate-200" />
+
+      <!-- Data Backup & Restore -->
+      <div class="space-y-3">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Data Backup (Phone Storage)</h3>
+        <p class="text-xs text-slate-500">All customer data is stored safely inside your phone browser. Export a weekly backup file so you never lose records.</p>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button onclick="exportDataJSON()" class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs flex items-center justify-center gap-1.5 transition">
+            <i class="fa-solid fa-download"></i>
+            <span>Export Backup</span>
+          </button>
+          <label class="cursor-pointer py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs flex items-center justify-center gap-1.5 transition">
+            <i class="fa-solid fa-upload"></i>
+            <span>Restore Backup</span>
+            <input type="file" accept=".json" onchange="importDataJSON(event)" class="hidden" />
+          </label>
+        </div>
+        <button onclick="resetAllData()" class="w-full mt-2 py-2 rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50 font-semibold text-xs transition">
+          Clear All / Reset Demo Data
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-20 sm:bottom-6 left-1/2 -translate-x-1/2 z-50 hidden bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg flex items-center gap-2">
+    <i class="fa-solid fa-circle-check text-emerald-400"></i>
+    <span id="toastMsg">Saved!</span>
+  </div>
+
+  <script>
+    // ==================== STATE & STORAGE ====================
+    const STORAGE_KEY_CUSTOMERS = 'udhar_ledger_customers_v1';
+    const STORAGE_KEY_SHOP = 'udhar_ledger_shop_v1';
+
+    let shopInfo = {
+      name: 'Gupta General Store',
+      upiId: 'guptastore@okaxis'
+    };
+
+    let customers = [];
+    let currentFilter = 'ALL';
+    let activeCustomerId = null;
+    let activeTxnType = 'GAVE';
+
+    // Default sample data for first-time users
+    const sampleCustomers = [
+      {
+        id: 'cust_1',
+        name: 'Rajesh Verma',
+        phone: '9876543210',
+        balance: 850,
+        updatedAt: new Date().toISOString(),
+        transactions: [
+          { id: 't1', type: 'GAVE', amount: 1200, note: 'Monthly Kirana & Oil', date: new Date(Date.now() - 86400000 * 3).toISOString() },
+          { id: 't2', type: 'GOT', amount: 350, note: 'Paid via Cash', date: new Date(Date.now() - 86400000 * 1).toISOString() }
+        ]
+      },
+      {
+        id: 'cust_2',
+        name: 'Sunita Devi',
+        phone: '9811223344',
+        balance: 420,
+        updatedAt: new Date(Date.now() - 3600000 * 5).toISOString(),
+        transactions: [
+          { id: 't3', type: 'GAVE', amount: 420, note: 'Atta 10kg & Sugar', date: new Date(Date.now() - 3600000 * 5).toISOString() }
+        ]
+      },
+      {
+        id: 'cust_3',
+        name: 'Amit Kumar',
+        phone: '9988776655',
+        balance: 0,
+        updatedAt: new Date(Date.now() - 86400000 * 5).toISOString(),
+        transactions: [
+          { id: 't4', type: 'GAVE', amount: 500, note: 'Cold drinks & snacks', date: new Date(Date.now() - 86400000 * 6).toISOString() },
+          { id: 't5', type: 'GOT', amount: 500, note: 'UPI Settled', date: new Date(Date.now() - 86400000 * 5).toISOString() }
+        ]
+      }
+    ];
+
+    function initApp() {
+      const savedShop = localStorage.getItem(STORAGE_KEY_SHOP);
+      if (savedShop) {
+        shopInfo = JSON.parse(savedShop);
+      } else {
+        localStorage.setItem(STORAGE_KEY_SHOP, JSON.stringify(shopInfo));
+      }
+
+      const savedCustomers = localStorage.getItem(STORAGE_KEY_CUSTOMERS);
+      if (savedCustomers) {
+        customers = JSON.parse(savedCustomers);
+      } else {
+        customers = sampleCustomers;
+        saveCustomers();
+      }
+
+      updateShopHeaderUI();
+      renderCustomers();
+    }
+
+    function saveCustomers() {
+      localStorage.setItem(STORAGE_KEY_CUSTOMERS, JSON.stringify(customers));
+      renderCustomers();
+    }
+
+    function updateShopHeaderUI() {
+      document.getElementById('headerShopName').textContent = shopInfo.name || 'My Digital Khata';
+      document.getElementById('statShopUpi').textContent = shopInfo.upiId ? shopInfo.upiId : 'Not Set (Tap to Add)';
+    }
+
+    // ==================== RENDER DASHBOARD & LIST ====================
+    function renderCustomers() {
+      const query = document.getElementById('searchInput').value.trim().toLowerCase();
+
+      // Calculate Dashboard Stats
+      let totalPending = 0;
+      let pendingCount = 0;
+      let settledCount = 0;
+
+      customers.forEach(c => {
+        if (c.balance > 0) {
+          totalPending += c.balance;
+          pendingCount++;
+        } else {
+          settledCount++;
+        }
+      });
+
+      document.getElementById('statTotalPending').textContent = `₹${totalPending.toLocaleString('en-IN')}`;
+      document.getElementById('statPendingCount').textContent = pendingCount;
+      document.getElementById('count-ALL').textContent = customers.length;
+      document.getElementById('count-PENDING').textContent = pendingCount;
+      document.getElementById('count-SETTLED').textContent = settledCount;
+
+      // Filter & Search
+      const filtered = customers
+        .filter(c => {
+          if (currentFilter === 'PENDING' && c.balance <= 0) return false;
+          if (currentFilter === 'SETTLED' && c.balance > 0) return false;
+          if (query) {
+            return c.name.toLowerCase().includes(query) || c.phone.includes(query);
+          }
+          return true;
+        })
+        .sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt));
+
+      const container = document.getElementById('customerListContainer');
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white rounded-2xl p-10 text-center border border-slate-100">
+            <div class="w-12 h-12 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3 text-lg">
+              <i class="fa-solid fa-user-slash"></i>
+            </div>
+            <h3 class="font-bold text-slate-700 text-sm">No customers found</h3>
+            <p class="text-xs text-slate-400 mt-1">Tap "Add Customer" to record a new Udhar entry.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = filtered.map(c => {
+        const hasUdhar = c.balance > 0;
+        const initials = c.name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
+        const lastDate = formatShortDate(c.updatedAt);
+
+        return `
+          <div class="bg-white rounded-2xl p-4 shadow-xs border border-slate-100 hover:border-emerald-200 transition flex items-center justify-between gap-3">
+            <!-- Left: Avatar & Name (Click opens Passbook) -->
+            <div onclick="openPassbook('${c.id}')" class="flex items-center gap-3 flex-1 min-w-0 cursor-pointer">
+              <div class="w-11 h-11 rounded-full ${hasUdhar ? 'bg-rose-50 text-rose-600' : 'bg-emerald-50 text-emerald-600'} font-bold text-sm flex items-center justify-center shrink-0">
+                ${initials}
+              </div>
+              <div class="min-w-0">
+                <h3 class="font-bold text-slate-800 text-sm truncate">${escapeHtml(c.name)}</h3>
+                <p class="text-xs text-slate-400 flex items-center gap-1.5 mt-0.5">
+                  <span>+91 ${c.phone}</span>
+                  <span>•</span>
+                  <span>${lastDate}</span>
+                </p>
+              </div>
+            </div>
+
+            <!-- Right: Balance & Quick WhatsApp Reminder -->
+            <div class="flex items-center gap-2.5 shrink-0">
+              <div onclick="openPassbook('${c.id}')" class="text-right cursor-pointer">
+                <div class="font-extrabold text-sm ${hasUdhar ? 'text-rose-600' : 'text-emerald-600'}">
+                  ₹${c.balance.toLocaleString('en-IN')}
+                </div>
+                <div class="text-[10px] font-semibold uppercase ${hasUdhar ? 'text-rose-400' : 'text-emerald-500'}">
+                  ${hasUdhar ? 'Due' : 'Settled'}
+                </div>
+              </div>
+
+              ${hasUdhar ? `
+                <button
+                  onclick="sendWhatsAppReminder('${c.id}')"
+                  class="w-10 h-10 rounded-xl bg-[#25D366]/15 hover:bg-[#25D366] text-[#1da851] hover:text-white flex items-center justify-center transition"
+                  title="Send WhatsApp Reminder"
+                >
+                  <i class="fa-brands fa-whatsapp text-lg"></i>
+                </button>
+              ` : `
+                <button
+                  onclick="openPassbook('${c.id}')"
+                  class="w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center transition"
+                  title="Open Passbook"
+                >
+                  <i class="fa-solid fa-chevron-right text-xs"></i>
+                </button>
+              `}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function setFilter(filter) {
+      currentFilter = filter;
+      ['ALL', 'PENDING', 'SETTLED'].forEach(f => {
+        const btn = document.getElementById(`filter-${f}`);
+        if (f === filter) {
+          btn.className = 'filter-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white transition';
+        } else {
+          btn.className = 'filter-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition';
+        }
+      });
+      renderCustomers();
+    }
+
+    // ==================== ADD CUSTOMER ====================
+    function openAddCustomerModal() {
+      document.getElementById('custName').value = '';
+      document.getElementById('custPhone').value = '';
+      document.getElementById('custInitialAmount').value = '';
+      document.getElementById('custInitialNote').value = '';
+      openModal('addCustomerModal');
+    }
+
+    function handleAddCustomer(e) {
+      e.preventDefault();
+      const name = document.getElementById('custName').value.trim();
+      const rawPhone = document.getElementById('custPhone').value.replace(/\D/g, '');
+      const initialAmt = parseFloat(document.getElementById('custInitialAmount').value) || 0;
+      const initialNote = document.getElementById('custInitialNote').value.trim() || 'Opening Udhar';
+
+      if (rawPhone.length !== 10) {
+        showToast('Please enter a valid 10-digit phone number');
+        return;
+      }
+
+      const now = new Date().toISOString();
+      const transactions = [];
+      if (initialAmt > 0) {
+        transactions.push({
+          id: 'txn_' + Date.now(),
+          type: 'GAVE',
+          amount: initialAmt,
+          note: initialNote,
+          date: now
+        });
+      }
+
+      const newCustomer = {
+        id: 'cust_' + Date.now(),
+        name,
+        phone: rawPhone,
+        balance: initialAmt,
+        updatedAt: now,
+        transactions
+      };
+
+      customers.unshift(newCustomer);
+      saveCustomers();
+      closeModal('addCustomerModal');
+      showToast(`${name} added to Khata`);
+    }
+
+    // ==================== PASSBOOK & TRANSACTIONS ====================
+    function openPassbook(customerId) {
+      activeCustomerId = customerId;
+      setTxnType('GAVE');
+      document.getElementById('txnAmount').value = '';
+      document.getElementById('txnNote').value = '';
+      renderPassbook();
+      openModal('passbookModal');
+    }
+
+    function renderPassbook() {
+      const c = customers.find(item => item.id === activeCustomerId);
+      if (!c) return;
+
+      document.getElementById('pbCustomerName').textContent = c.name;
+      document.getElementById('pbCustomerPhone').textContent = `+91 ${c.phone}`;
+      document.getElementById('pbBalance').textContent = `₹${c.balance.toLocaleString('en-IN')}`;
+
+      const badge = document.getElementById('pbStatusBadge');
+      const waBtn = document.getElementById('pbWhatsappBtn');
+      const balEl = document.getElementById('pbBalance');
+
+      if (c.balance > 0) {
+        badge.textContent = 'UDHAR DUE';
+        badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300';
+        balEl.className = 'text-2xl font-extrabold text-rose-600';
+        waBtn.classList.remove('opacity-50', 'pointer-events-none');
+      } else {
+        badge.textContent = 'SETTLED';
+        badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300';
+        balEl.className = 'text-2xl font-extrabold text-emerald-600';
+        waBtn.classList.add('opacity-50', 'pointer-events-none');
+      }
+
+      const listEl = document.getElementById('pbTransactionList');
+      if (!c.transactions || c.transactions.length === 0) {
+        listEl.innerHTML = `<p class="text-center text-xs text-slate-400 py-8">No transactions recorded yet.</p>`;
+        return;
+      }
+
+      const sortedTxns = [...c.transactions].sort((a, b) => new Date(b.date) - new Date(a.date));
+      listEl.innerHTML = sortedTxns.map(t => {
+        const isGave = t.type === 'GAVE';
+        return `
+          <div class="bg-white p-3 rounded-xl border border-slate-100 flex items-center justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-md ${isGave ? 'bg-rose-50 text-rose-600' : 'bg-emerald-50 text-emerald-600'}">
+                  ${isGave ? 'UDHAR DIYA' : 'PAYMENT MILA'}
+                </span>
+                <span class="text-[11px] text-slate-400">${formatDateTime(t.date)}</span>
+              </div>
+              <p class="text-xs font-medium text-slate-700 mt-1">${escapeHtml(t.note || (isGave ? 'Credit given' : 'Payment received'))}</p>
+            </div>
+            <div class="flex items-center gap-2.5">
+              <span class="font-bold text-sm ${isGave ? 'text-rose-600' : 'text-emerald-600'}">
+                ${isGave ? '+' : '-'}₹${t.amount.toLocaleString('en-IN')}
+              </span>
+              <button onclick="deleteTransaction('${t.id}')" class="text-slate-300 hover:text-rose-500 p-1" title="Delete entry">
+                <i class="fa-solid fa-xmark text-xs"></i>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function setTxnType(type) {
+      activeTxnType = type;
+      const btnGave = document.getElementById('btnTypeGave');
+      const btnGot = document.getElementById('btnTypeGot');
+      const submitBtn = document.getElementById('txnSubmitBtn');
+
+      if (type === 'GAVE') {
+        btnGave.className = 'py-2 rounded-lg text-xs font-bold bg-rose-600 text-white shadow-xs transition';
+        btnGot.className = 'py-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-800 transition';
+        submitBtn.className = 'w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs uppercase tracking-wider shadow-xs transition';
+        submitBtn.textContent = 'Save Udhar Entry (+ Credit)';
+      } else {
+        btnGot.className = 'py-2 rounded-lg text-xs font-bold bg-emerald-600 text-white shadow-xs transition';
+        btnGave.className = 'py-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-800 transition';
+        submitBtn.className = 'w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs uppercase tracking-wider shadow-xs transition';
+        submitBtn.textContent = 'Save Payment Received (- Paid)';
+      }
+    }
+
+    function handleAddTransaction(e) {
+      e.preventDefault();
+      const amount = parseFloat(document.getElementById('txnAmount').value);
+      const note = document.getElementById('txnNote').value.trim();
+
+      if (!amount || amount <= 0) return;
+
+      const c = customers.find(item => item.id === activeCustomerId);
+      if (!c) return;
+
+      const now = new Date().toISOString();
+      c.transactions.push({
+        id: 'txn_' + Date.now(),
+        type: activeTxnType,
+        amount,
+        note: note || (activeTxnType === 'GAVE' ? 'Udhar given' : 'Payment received'),
+        date: now
+      });
+
+      recalculateBalance(c);
+      c.updatedAt = now;
+      saveCustomers();
+
+      document.getElementById('txnAmount').value = '';
+      document.getElementById('txnNote').value = '';
+      renderPassbook();
+      showToast(activeTxnType === 'GAVE' ? `₹${amount} Udhar added` : `₹${amount} Payment recorded`);
+    }
+
+    function deleteTransaction(txnId) {
+      const c = customers.find(item => item.id === activeCustomerId);
+      if (!c) return;
+      c.transactions = c.transactions.filter(t => t.id !== txnId);
+      recalculateBalance(c);
+      saveCustomers();
+      renderPassbook();
+      showToast('Entry removed');
+    }
+
+    function recalculateBalance(customer) {
+      let bal = 0;
+      customer.transactions.forEach(t => {
+        if (t.type === 'GAVE') bal += t.amount;
+        else bal -= t.amount;
+      });
+      customer.balance = Math.max(0, Math.round(bal * 100) / 100);
+    }
+
+    function deleteCurrentCustomer() {
+      customers = customers.filter(c => c.id !== activeCustomerId);
+      saveCustomers();
+      closeModal('passbookModal');
+      showToast('Customer deleted');
+    }
+
+    // ==================== MOBILE-FIXED WHATSAPP REMINDER ====================
+    function buildReminderMessage(customer) {
+      const shopName = shopInfo.name || 'Our Shop';
+      const upiLine = shopInfo.upiId ? `\n*UPI ID:* ${shopInfo.upiId}` : '';
+      const amount = customer.balance.toLocaleString('en-IN');
+
+      return `Namaste *${customer.name}* ji, 🙏\n\nThis is a polite reminder from *${shopName}*.\nYour pending Udhar balance is *₹${amount}*.\n\nYou can pay easily via GPay / PhonePe / Paytm:${upiLine}\n\nThank you for your business!`;
+    }
+
+    function sendWhatsAppReminder(customerId) {
+      const customer = customers.find(c => c.id === customerId);
+      if (!customer || customer.balance <= 0) {
+        showToast('No pending balance for this customer');
+        return;
+      }
+
+      // 1. Clean phone number and prepend India country code (+91) if 10 digits
+      let cleanPhone = customer.phone.replace(/\D/g, '');
+      if (cleanPhone.length === 10) {
+        cleanPhone = '91' + cleanPhone;
+      }
+
+      if (cleanPhone.length < 12) {
+        showToast('Invalid mobile number for WhatsApp');
+        return;
+      }
+
+      // 2. Build clean message (without raw upi:// links that WhatsApp strips)
+      const message = buildReminderMessage(customer);
+
+      // 3. Direct location redirect to universal api.whatsapp.com endpoint (bypasses mobile popup blockers)
+      const whatsappUrl = `https://api.whatsapp.com/send?phone=${cleanPhone}&text=${encodeURIComponent(message)}`;
+      window.location.href = whatsappUrl;
+    }
+
+    function sendCurrentWhatsApp() {
+      if (activeCustomerId) {
+        sendWhatsAppReminder(activeCustomerId);
+      }
+    }
+
+    function copyCurrentReminder() {
+      const customer = customers.find(c => c.id === activeCustomerId);
+      if (!customer) return;
+      const msg = buildReminderMessage(customer);
+      navigator.clipboard.writeText(msg).then(() => {
+        showToast('Reminder text copied!');
+      });
+    }
+
+    // ==================== SETTINGS & BACKUP ====================
+    function openSettingsModal() {
+      document.getElementById('settingShopName').value = shopInfo.name || '';
+      document.getElementById('settingShopUpi').value = shopInfo.upiId || '';
+      openModal('settingsModal');
+    }
+
+    function handleSaveSettings(e) {
+      e.preventDefault();
+      shopInfo.name = document.getElementById('settingShopName').value.trim();
+      shopInfo.upiId = document.getElementById('settingShopUpi').value.trim();
+      localStorage.setItem(STORAGE_KEY_SHOP, JSON.stringify(shopInfo));
+      updateShopHeaderUI();
+      closeModal('settingsModal');
+      showToast('Shop settings saved');
+    }
+
+    function exportDataJSON() {
+      const payload = {
+        exportedAt: new Date().toISOString(),
+        shopInfo,
+        customers
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `udhar-khata-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Backup JSON downloaded');
+    }
+
+    function importDataJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const data = JSON.parse(e.target.result);
+          if (Array.isArray(data.customers)) {
+            customers = data.customers;
+            if (data.shopInfo) {
+              shopInfo = data.shopInfo;
+              localStorage.setItem(STORAGE_KEY_SHOP, JSON.stringify(shopInfo));
+              updateShopHeaderUI();
+            }
+            saveCustomers();
+            closeModal('settingsModal');
+            showToast('Backup restored successfully!');
+          } else {
+            showToast('Invalid backup file format');
+          }
+        } catch (err) {
+          showToast('Error reading JSON file');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function resetAllData() {
+      customers = [];
+      saveCustomers();
+      closeModal('settingsModal');
+      showToast('All records cleared');
+    }
+
+    // ==================== UTILITIES ====================
+    function openModal(id) {
+      document.getElementById(id).classList.remove('hidden');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastMsg').textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 2600);
+    }
+
+    function formatShortDate(iso) {
+      const d = new Date(iso);
+      return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+    }
+
+    function formatDateTime(iso) {
+      const d = new Date(iso);
+      return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    // Initialize app on load
+    initApp();
+  </script>
+</body>
+</html>
